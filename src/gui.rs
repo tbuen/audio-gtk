@@ -2,10 +2,10 @@ use std::rc::Rc;
 use std::sync::mpsc::{Receiver, Sender};
 
 use adw::gio::resources_register_include;
-use adw::glib::ControlFlow;
-use adw::gtk::{Builder, Button};
+use adw::glib::{ControlFlow, Propagation};
+use adw::gtk::{Builder, Button, EventControllerScroll, EventControllerScrollFlags};
 use adw::prelude::*;
-use adw::{Application, ApplicationWindow};
+use adw::{Application, ApplicationWindow, ButtonContent};
 use log::debug;
 
 use crate::operation::Operation;
@@ -163,6 +163,25 @@ impl Gui {
                 }
             ));
 
+        let scroll_controller = EventControllerScroll::new(EventControllerScrollFlags::VERTICAL);
+        scroll_controller.connect_scroll(glib::clone!(
+            #[strong]
+            operation,
+            move |_, _dx, dy| {
+                if dy < 0.0 {
+                    operation.send(Operation::VolumeUp).unwrap();
+                } else if dy > 0.0 {
+                    operation.send(Operation::VolumeDown).unwrap();
+                }
+                Propagation::Stop
+            }
+        ));
+
+        builder
+            .object::<Button>("button_volume")
+            .unwrap()
+            .add_controller(scroll_controller);
+
         /*builder
         .object::<Button>("button_up")
         .unwrap()
@@ -201,7 +220,8 @@ impl Gui {
                     builder
                         .object::<Button>("button_stats")
                         .unwrap()
-                        .set_icon_name("network-transmit-receive-symbolic");
+                        //.set_icon_name("network-transmit-receive-symbolic");
+                        .set_icon_name("network-wireless-symbolic");
                     builder
                         .object::<Button>("button_reload")
                         .unwrap()
@@ -250,7 +270,8 @@ impl Gui {
                     builder
                         .object::<Button>("button_stats")
                         .unwrap()
-                        .set_icon_name("network-error-symbolic");
+                        //.set_icon_name("network-error-symbolic");
+                        .set_icon_name("network-wireless-offline-symbolic");
                     builder
                         .object::<Button>("button_reload")
                         .unwrap()
@@ -259,6 +280,23 @@ impl Gui {
                     //    .object::<ProgressBar>("progressbar")
                     //    .unwrap()
                     //    .set_fraction(0.0);
+                }
+                Update::Volume(vol) => {
+                    if let Some(v) = vol {
+                        builder
+                            .object::<Button>("button_volume")
+                            .unwrap()
+                            .set_sensitive(true);
+                        builder
+                            .object::<ButtonContent>("button_content_volume")
+                            .unwrap()
+                            .set_label(&format!("{v}dB"));
+                    } else {
+                        builder
+                            .object::<Button>("button_volume")
+                            .unwrap()
+                            .set_sensitive(false);
+                    }
                 }
                 Update::Quit => ret = ControlFlow::Break,
                 /*Event::Error(e) => {

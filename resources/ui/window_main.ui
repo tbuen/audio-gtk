@@ -21,7 +21,7 @@
                         </child>
                         <child type="start">
                             <object class="GtkButton" id="button_stats">
-                                <property name="icon-name">network-error-symbolic</property>
+                                <property name="icon-name">network-wireless-offline-symbolic</property>
                             </object>
                         </child>
                         <child type="start">
@@ -31,9 +31,13 @@
                             </object>
                         </child>
                         <child type="start">
-                            <object class="GtkButton">
-                                <property name="icon-name">audio-volume-high-symbolic</property>
-                                <property name="tooltip-text">50%</property>
+                            <object class="GtkButton" id="button_volume">
+                                <property name="child">
+                                    <object class="AdwButtonContent" id="button_content_volume">
+                                        <property name="label"></property>
+                                        <property name="icon-name">audio-volume-high-symbolic</property>
+                                    </object>
+                                </property>
                             </object>
                         </child>
                     </object>
