@@ -3,11 +3,11 @@ use std::sync::{Arc, Mutex};
 use std::thread::{Builder, JoinHandle};
 use std::time::Duration;
 
-use backend::{Backend, Event};
+use backend::{Backend, Event, FileSync, TagSync};
 use log::{debug, info, warn};
 
 use crate::operation::Operation;
-use crate::update::Update;
+use crate::update::{Progress, Update};
 
 pub struct Model {
     handle: Option<JoinHandle<()>>,
@@ -48,16 +48,10 @@ impl Model {
         loop {
             if let Ok(op) = operation.recv_timeout(Duration::from_millis(10)) {
                 match op {
-                    Operation::BackendStart => {
-                        warn!("received BackendStart while already running");
-                    }
+                    Operation::BackendStart => warn!("received BackendStart while already running"),
                     Operation::BackendStop => break,
-                    Operation::VolumeUp => {
-                        backend.set_volume(5, 1);
-                    }
-                    Operation::VolumeDown => {
-                        backend.set_volume(5, -1);
-                    }
+                    Operation::VolumeUp => backend.set_volume(5, 1),
+                    Operation::VolumeDown => backend.set_volume(5, -1),
                     Operation::SyncFiles => backend.sync_files(),
                 }
             }
@@ -67,12 +61,39 @@ impl Model {
                     Event::Connected => update.send(Update::Connected).unwrap(),
                     Event::Disconnected => {
                         update.send(Update::Volume(None)).unwrap();
+                        update.send(Update::Progress(Progress::None)).unwrap();
                         update.send(Update::Disconnected).unwrap();
                     }
                     Event::Volume(vol) => {
                         data.lock().unwrap().volume = vol;
                         update.send(Update::Volume(Some(vol))).unwrap();
                     }
+                    Event::FileSync(f) => match f {
+                        FileSync::Started => {
+                            update.send(Update::Progress(Progress::Pulse)).unwrap();
+                        }
+                        FileSync::Completed | FileSync::Aborted => {
+                            update.send(Update::Progress(Progress::None)).unwrap();
+                        }
+                    },
+                    Event::TagSync(t) => match t {
+                        TagSync::Started => {
+                            update
+                                .send(Update::Progress(Progress::Fraction(0.0)))
+                                .unwrap();
+                        }
+                        TagSync::Step(n, t) => {
+                            update
+                                .send(Update::Progress(Progress::Fraction(
+                                    f64::from(n) / f64::from(t),
+                                )))
+                                .unwrap();
+                        }
+                        TagSync::Completed | TagSync::Aborted => {
+                            update.send(Update::Progress(Progress::None)).unwrap();
+                        }
+                    },
+                    Event::Error(e) => update.send(Update::Error(e)).unwrap(),
                     _ => info!("received {evt:?}"),
                 }
             }

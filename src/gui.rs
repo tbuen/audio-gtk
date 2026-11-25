@@ -1,18 +1,24 @@
 use std::rc::Rc;
 use std::sync::mpsc::{Receiver, Sender};
+use std::time::{Duration, Instant};
 
 use adw::gio::resources_register_include;
 use adw::glib::{ControlFlow, Propagation};
-use adw::gtk::{Builder, Button, EventControllerScroll, EventControllerScrollFlags};
+use adw::gtk::{Builder, Button, EventControllerScroll, EventControllerScrollFlags, ProgressBar};
 use adw::prelude::*;
-use adw::{Application, ApplicationWindow, ButtonContent};
+use adw::{Application, ApplicationWindow, ButtonContent, Toast, ToastOverlay};
 use log::debug;
 
 use crate::operation::Operation;
-use crate::update::Update;
+use crate::update::{Progress, Update};
 
 pub struct Gui {
     app: Application,
+}
+
+#[derive(Default)]
+struct Context {
+    pulse: Option<Instant>,
 }
 
 impl Gui {
@@ -39,11 +45,12 @@ impl Gui {
             move |app| {
                 debug!("activate begin");
                 let builder = Builder::new();
+                let mut context = Context::default();
                 Self::build_ui(app, &builder, &operation);
                 glib::idle_add_local(glib::clone!(
                     #[strong]
                     update,
-                    move || Self::thread(&builder, &update)
+                    move || Self::thread(&builder, &mut context, &update)
                 ));
                 debug!("activate end");
             }
@@ -211,8 +218,18 @@ impl Gui {
         ));*/
     }
 
-    fn thread(builder: &Builder, update: &Receiver<Update>) -> ControlFlow {
+    fn thread(builder: &Builder, context: &mut Context, update: &Receiver<Update>) -> ControlFlow {
         let mut ret = ControlFlow::Continue;
+
+        if let Some(t) = context.pulse
+            && t.elapsed() >= Duration::from_millis(500)
+        {
+            context.pulse.replace(Instant::now());
+            builder
+                .object::<ProgressBar>("progressbar")
+                .unwrap()
+                .pulse();
+        }
 
         if let Ok(update) = update.try_recv() {
             match update {
@@ -276,10 +293,6 @@ impl Gui {
                         .object::<Button>("button_reload")
                         .unwrap()
                         .set_sensitive(false);
-                    //builder
-                    //    .object::<ProgressBar>("progressbar")
-                    //    .unwrap()
-                    //    .set_fraction(0.0);
                 }
                 Update::Volume(vol) => {
                     if let Some(v) = vol {
@@ -298,14 +311,36 @@ impl Gui {
                             .set_sensitive(false);
                     }
                 }
-                Update::Quit => ret = ControlFlow::Break,
-                /*Event::Error(e) => {
+                Update::Progress(p) => match p {
+                    Progress::None => {
+                        context.pulse.take();
+                        builder
+                            .object::<ProgressBar>("progressbar")
+                            .unwrap()
+                            .set_fraction(0.0);
+                    }
+                    Progress::Pulse => {
+                        context.pulse.replace(Instant::now());
+                        builder
+                            .object::<ProgressBar>("progressbar")
+                            .unwrap()
+                            .pulse();
+                    }
+                    Progress::Fraction(f) => {
+                        context.pulse.take();
+                        builder
+                            .object::<ProgressBar>("progressbar")
+                            .unwrap()
+                            .set_fraction(f);
+                    }
+                },
+                Update::Error(e) => {
                     builder
                         .object::<ToastOverlay>("toast_overlay")
                         .unwrap()
                         .add_toast(Toast::builder().title(e.to_string()).build());
-                }*/
-                //_ => {}
+                }
+                Update::Quit => ret = ControlFlow::Break,
             }
         }
         ret
