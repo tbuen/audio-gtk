@@ -3,7 +3,7 @@ use std::sync::{Arc, Mutex};
 use std::thread::{Builder, JoinHandle};
 use std::time::Duration;
 
-use backend::{Backend, Event, FileSync, TagSync};
+use backend::{Backend, ChangeDirection, Event, FileSync, FileViewContent, TagSync};
 use log::{debug, info, warn};
 
 use crate::operation::Operation;
@@ -53,6 +53,26 @@ impl Model {
                     Operation::VolumeUp => backend.set_volume(5, 1),
                     Operation::VolumeDown => backend.set_volume(5, -1),
                     Operation::SyncFiles => backend.sync_files(),
+                    Operation::FileGoUp => {
+                        if backend.fileview_change(ChangeDirection::ToParent).is_ok() {
+                            Self::update_filelist(&backend, &update);
+                        }
+                    }
+                    Operation::FileActivated(idx) => {
+                        let content = backend.fileview_content();
+                        match content {
+                            FileViewContent::Folders(folders) => {
+                                if let Some(f) = folders.get(idx)
+                                    && backend.fileview_change(ChangeDirection::ToChild(f)).is_ok()
+                                {
+                                    Self::update_filelist(&backend, &update);
+                                }
+                            }
+                            FileViewContent::Files { .. } => {
+                                todo!()
+                            }
+                        }
+                    }
                 }
             }
 
@@ -72,7 +92,11 @@ impl Model {
                         FileSync::Started => {
                             update.send(Update::Progress(Progress::Pulse)).unwrap();
                         }
-                        FileSync::Completed | FileSync::Aborted => {
+                        FileSync::Completed => {
+                            update.send(Update::Progress(Progress::None)).unwrap();
+                            Self::update_filelist(&backend, &update);
+                        }
+                        FileSync::Aborted => {
                             update.send(Update::Progress(Progress::None)).unwrap();
                         }
                     },
@@ -99,6 +123,25 @@ impl Model {
             }
         }
         update.send(Update::Quit).unwrap();
+    }
+
+    fn update_filelist(backend: &Backend, update: &Sender<Update>) {
+        let mut current = backend.fileview_current();
+        let header = if current.is_empty() {
+            None
+        } else {
+            Some(current.pop().unwrap())
+        };
+        let content = backend.fileview_content();
+        match content {
+            FileViewContent::Folders(list) => {
+                update.send(Update::FileList { header, list }).unwrap();
+            }
+            FileViewContent::Files { tracks, .. } => {
+                let list = tracks.iter().map(ToString::to_string).collect();
+                update.send(Update::FileList { header, list }).unwrap();
+            }
+        }
     }
 }
 

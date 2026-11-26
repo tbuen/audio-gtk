@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <interface>
     <object class="AdwApplicationWindow" id="window_main">
-        <property name="default-width">800</property>
-        <property name="default-height">600</property>
+        <property name="default-width">1200</property>
+        <property name="default-height">800</property>
         <property name="content">
             <object class="GtkBox">
                 <property name="orientation">vertical</property>
@@ -22,12 +22,6 @@
                         <child type="start">
                             <object class="GtkButton" id="button_stats">
                                 <property name="icon-name">network-wireless-offline-symbolic</property>
-                            </object>
-                        </child>
-                        <child type="start">
-                            <object class="GtkButton" id="button_reload">
-                                <property name="icon-name">emblem-synchronizing-symbolic</property>
-                                <property name="sensitive">false</property>
                             </object>
                         </child>
                         <child type="start">
@@ -60,7 +54,7 @@
                             <object class="GtkBox">
                                 <property name="orientation">vertical</property>
                                 <property name="spacing">12</property>
-                                <property name="width-request">200</property>
+                                <property name="width-request">400</property>
                                 <property name="margin-end">12</property>
                                 <child>
                                     <object class="GtkBox">
@@ -70,7 +64,7 @@
                                         </style>
                                         <child>
                                             <object class="GtkButton" id="button_up">
-                                                <property name="icon-name">go-up-symbolic</property>
+                                                <property name="icon-name">go-previous-symbolic</property>
                                                 <property name="sensitive">false</property>
                                             </object>
                                         </child>
@@ -83,6 +77,18 @@
                                                         <property name="halign">start</property>
                                                     </object>
                                                 </child>
+                                            </object>
+                                        </child>
+                                        <child>
+                                            <object class="GtkButton" id="button_sync_files">
+                                                <property name="icon-name">emblem-synchronizing-symbolic</property>
+                                                <property name="sensitive">false</property>
+                                            </object>
+                                        </child>
+                                        <child>
+                                            <object class="GtkButton" id="button_sync_tags">
+                                                <property name="icon-name">emblem-synchronizing-symbolic</property>
+                                                <property name="sensitive">false</property>
                                             </object>
                                         </child>
                                     </object>
@@ -102,7 +108,7 @@
                                                             <!--<class name="navigation-sidebar"/>-->
                                                             <!--<class name="boxed-list"/>-->
                                                             <!--<class name="frame"/>-->
-                                                            <!--<class name="separators"/>-->
+                                                            <class name="separators"/>
                                                         </style>
                                                     </object>
                                                 </child>

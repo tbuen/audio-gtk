@@ -3,5 +3,7 @@ pub enum Operation {
     BackendStop,
     VolumeUp,
     VolumeDown,
+    FileGoUp,
+    FileActivated(usize),
     SyncFiles,
 }

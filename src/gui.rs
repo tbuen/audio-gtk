@@ -4,9 +4,11 @@ use std::time::{Duration, Instant};
 
 use adw::gio::resources_register_include;
 use adw::glib::{ControlFlow, Propagation};
-use adw::gtk::{Builder, Button, EventControllerScroll, EventControllerScrollFlags, ProgressBar};
+use adw::gtk::{
+    Builder, Button, EventControllerScroll, EventControllerScrollFlags, Label, ListBox, ProgressBar,
+};
 use adw::prelude::*;
-use adw::{Application, ApplicationWindow, ButtonContent, Toast, ToastOverlay};
+use adw::{ActionRow, Application, ApplicationWindow, ButtonContent, Toast, ToastOverlay};
 use log::debug;
 
 use crate::operation::Operation;
@@ -50,7 +52,9 @@ impl Gui {
                 glib::idle_add_local(glib::clone!(
                     #[strong]
                     update,
-                    move || Self::thread(&builder, &mut context, &update)
+                    #[strong]
+                    operation,
+                    move || Self::thread(&builder, &mut context, &operation, &update)
                 ));
                 debug!("activate end");
             }
@@ -160,7 +164,18 @@ impl Gui {
         ));*/
 
         builder
-            .object::<Button>("button_reload")
+            .object::<Button>("button_up")
+            .unwrap()
+            .connect_clicked(glib::clone!(
+                #[strong]
+                operation,
+                move |_| {
+                    operation.send(Operation::FileGoUp).unwrap();
+                }
+            ));
+
+        builder
+            .object::<Button>("button_sync_files")
             .unwrap()
             .connect_clicked(glib::clone!(
                 #[strong]
@@ -218,7 +233,13 @@ impl Gui {
         ));*/
     }
 
-    fn thread(builder: &Builder, context: &mut Context, update: &Receiver<Update>) -> ControlFlow {
+    #[allow(clippy::too_many_lines)]
+    fn thread(
+        builder: &Builder,
+        context: &mut Context,
+        operation: &Sender<Operation>,
+        update: &Receiver<Update>,
+    ) -> ControlFlow {
         let mut ret = ControlFlow::Continue;
 
         if let Some(t) = context.pulse
@@ -240,7 +261,7 @@ impl Gui {
                         //.set_icon_name("network-transmit-receive-symbolic");
                         .set_icon_name("network-wireless-symbolic");
                     builder
-                        .object::<Button>("button_reload")
+                        .object::<Button>("button_sync_files")
                         .unwrap()
                         .set_sensitive(true);
                 }
@@ -290,7 +311,7 @@ impl Gui {
                         //.set_icon_name("network-error-symbolic");
                         .set_icon_name("network-wireless-offline-symbolic");
                     builder
-                        .object::<Button>("button_reload")
+                        .object::<Button>("button_sync_files")
                         .unwrap()
                         .set_sensitive(false);
                 }
@@ -334,6 +355,34 @@ impl Gui {
                             .set_fraction(f);
                     }
                 },
+                Update::FileList { header, list } => {
+                    let listbox = builder.object::<ListBox>("listbox_files").unwrap();
+                    while let Some(child) = listbox.first_child() {
+                        listbox.remove(&child);
+                    }
+                    for e in list {
+                        let row = ActionRow::builder().title(e).activatable(true).build();
+                        row.connect_activated(glib::clone!(
+                            #[strong]
+                            operation,
+                            move |a| {
+                                if let Ok(idx) = usize::try_from(a.index()) {
+                                    operation.send(Operation::FileActivated(idx)).unwrap();
+                                }
+                            }
+                        ));
+                        listbox.append(&row);
+                    }
+                    if let Some(h) = &header {
+                        builder.object::<Label>("label_dir").unwrap().set_text(h);
+                    } else {
+                        builder.object::<Label>("label_dir").unwrap().set_text("");
+                    }
+                    builder
+                        .object::<Button>("button_up")
+                        .unwrap()
+                        .set_sensitive(header.is_some());
+                }
                 Update::Error(e) => {
                     builder
                         .object::<ToastOverlay>("toast_overlay")

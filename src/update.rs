@@ -5,6 +5,10 @@ pub enum Update {
     Disconnected,
     Volume(Option<i32>),
     Progress(Progress),
+    FileList {
+        header: Option<String>,
+        list: Vec<String>,
+    },
     Error(Error),
     Quit,
 }
