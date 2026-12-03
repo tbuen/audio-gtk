@@ -54,64 +54,148 @@
                             <object class="GtkBox">
                                 <property name="orientation">vertical</property>
                                 <property name="spacing">12</property>
-                                <property name="width-request">400</property>
-                                <property name="margin-end">12</property>
                                 <child>
-                                    <object class="GtkBox">
-                                        <property name="orientation">horizontal</property>
-                                        <style>
-                                            <class name="linked"/>
-                                        </style>
-                                        <child>
-                                            <object class="GtkButton" id="button_up">
-                                                <property name="icon-name">go-previous-symbolic</property>
-                                                <property name="sensitive">false</property>
-                                            </object>
-                                        </child>
-                                        <child>
-                                            <object class="GtkButton">
-                                                <property name="hexpand">true</property>
-                                                <property name="sensitive">false</property>
-                                                <child>
-                                                    <object class="GtkLabel" id="label_dir">
-                                                        <property name="halign">start</property>
-                                                    </object>
-                                                </child>
-                                            </object>
-                                        </child>
-                                        <child>
-                                            <object class="GtkButton" id="button_sync_files">
-                                                <property name="icon-name">emblem-synchronizing-symbolic</property>
-                                                <property name="sensitive">false</property>
-                                            </object>
-                                        </child>
-                                        <child>
-                                            <object class="GtkButton" id="button_sync_tags">
-                                                <property name="icon-name">emblem-synchronizing-symbolic</property>
-                                                <property name="sensitive">false</property>
-                                            </object>
-                                        </child>
+                                    <object class="AdwInlineViewSwitcher" id="switcher">
+                                        <property name="stack">stack</property>
+                                        <property name="margin-end">12</property>
                                     </object>
                                 </child>
                                 <child>
-                                    <object class="GtkScrolledWindow">
-                                        <property name="hscrollbar-policy">never</property>
-                                        <property name="vexpand">true</property>
+                                    <object class="AdwViewStack" id="stack">
                                         <child>
-                                            <object class="GtkBox">
-                                                <child>
-                                                    <object class="GtkListBox" id="listbox_files">
-                                                        <property name="hexpand">true</property>
-                                                        <property name="valign">start</property>
-                                                        <property name="selection-mode">none</property>
-                                                        <style>
-                                                            <!--<class name="navigation-sidebar"/>-->
-                                                            <!--<class name="boxed-list"/>-->
-                                                            <!--<class name="frame"/>-->
-                                                            <class name="separators"/>
-                                                        </style>
+                                            <object class="AdwViewStackPage">
+                                                <property name="name">files</property>
+                                                <property name="title">files</property>
+                                                <property name="child">
+                                                    <object class="GtkBox">
+                                                        <property name="orientation">vertical</property>
+                                                        <property name="spacing">12</property>
+                                                        <property name="width-request">400</property>
+                                                        <property name="margin-end">12</property>
+                                                        <child>
+                                                            <object class="GtkBox">
+                                                                <property name="orientation">horizontal</property>
+                                                                <style>
+                                                                    <class name="linked"/>
+                                                                </style>
+                                                                <child>
+                                                                    <object class="GtkButton" id="button_files_up">
+                                                                        <property name="icon-name">go-previous-symbolic</property>
+                                                                        <property name="sensitive">false</property>
+                                                                    </object>
+                                                                </child>
+                                                                <child>
+                                                                    <object class="GtkButton">
+                                                                        <property name="hexpand">true</property>
+                                                                        <property name="sensitive">false</property>
+                                                                        <child>
+                                                                            <object class="GtkLabel" id="label_files">
+                                                                                <property name="halign">start</property>
+                                                                            </object>
+                                                                        </child>
+                                                                    </object>
+                                                                </child>
+                                                                <child>
+                                                                    <object class="GtkButton" id="button_sync_files">
+                                                                        <property name="icon-name">network-transmit-receive-symbolic</property>
+                                                                        <property name="sensitive">false</property>
+                                                                    </object>
+                                                                </child>
+                                                                <child>
+                                                                    <object class="GtkButton" id="button_sync_tags">
+                                                                        <property name="icon-name">network-transmit-receive-symbolic</property>
+                                                                        <property name="sensitive">false</property>
+                                                                    </object>
+                                                                </child>
+                                                            </object>
+                                                        </child>
+                                                        <child>
+                                                            <object class="GtkScrolledWindow">
+                                                                <property name="hscrollbar-policy">never</property>
+                                                                <property name="vexpand">true</property>
+                                                                <child>
+                                                                    <object class="GtkBox">
+                                                                        <child>
+                                                                            <object class="GtkListBox" id="listbox_files">
+                                                                                <property name="hexpand">true</property>
+                                                                                <property name="valign">start</property>
+                                                                                <property name="selection-mode">none</property>
+                                                                                <style>
+                                                                                    <!--<class name="navigation-sidebar"/>-->
+                                                                                    <!--<class name="boxed-list"/>-->
+                                                                                    <!--<class name="frame"/>-->
+                                                                                    <class name="separators"/>
+                                                                                </style>
+                                                                            </object>
+                                                                        </child>
+                                                                    </object>
+                                                                </child>
+                                                            </object>
+                                                        </child>
                                                     </object>
-                                                </child>
+                                                </property>
+                                            </object>
+                                        </child>
+                                        <child>
+                                            <object class="AdwViewStackPage">
+                                                <property name="name">tags</property>
+                                                <property name="title">tags</property>
+                                                <property name="child">
+                                                    <object class="GtkBox">
+                                                        <property name="orientation">vertical</property>
+                                                        <property name="spacing">12</property>
+                                                        <property name="width-request">400</property>
+                                                        <property name="margin-end">12</property>
+                                                        <child>
+                                                            <object class="GtkBox">
+                                                                <property name="orientation">horizontal</property>
+                                                                <style>
+                                                                    <class name="linked"/>
+                                                                </style>
+                                                                <child>
+                                                                    <object class="GtkButton" id="button_tags_up">
+                                                                        <property name="icon-name">go-previous-symbolic</property>
+                                                                        <property name="sensitive">false</property>
+                                                                    </object>
+                                                                </child>
+                                                                <child>
+                                                                    <object class="GtkButton">
+                                                                        <property name="hexpand">true</property>
+                                                                        <property name="sensitive">false</property>
+                                                                        <child>
+                                                                            <object class="GtkLabel" id="label_tags">
+                                                                                <property name="halign">start</property>
+                                                                            </object>
+                                                                        </child>
+                                                                    </object>
+                                                                </child>
+                                                            </object>
+                                                        </child>
+                                                        <child>
+                                                            <object class="GtkScrolledWindow">
+                                                                <property name="hscrollbar-policy">never</property>
+                                                                <property name="vexpand">true</property>
+                                                                <child>
+                                                                    <object class="GtkBox">
+                                                                        <child>
+                                                                            <object class="GtkListBox" id="listbox_tags">
+                                                                                <property name="hexpand">true</property>
+                                                                                <property name="valign">start</property>
+                                                                                <property name="selection-mode">none</property>
+                                                                                <style>
+                                                                                    <!--<class name="navigation-sidebar"/>-->
+                                                                                    <!--<class name="boxed-list"/>-->
+                                                                                    <!--<class name="frame"/>-->
+                                                                                    <class name="separators"/>
+                                                                                </style>
+                                                                            </object>
+                                                                        </child>
+                                                                    </object>
+                                                                </child>
+                                                            </object>
+                                                        </child>
+                                                    </object>
+                                                </property>
                                             </object>
                                         </child>
                                     </object>
@@ -129,7 +213,7 @@
                     <object class="AdwToastOverlay" id="toast_overlay">
                     </object>
                 </child>
-            </object>
+                </object>
         </property>
     </object>
 </interface>

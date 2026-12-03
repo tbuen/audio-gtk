@@ -5,5 +5,8 @@ pub enum Operation {
     VolumeDown,
     FileGoUp,
     FileActivated(usize),
+    TagGoUp,
+    TagActivated(usize),
     SyncFiles,
+    SyncTags,
 }

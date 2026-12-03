@@ -76,7 +76,6 @@ impl Gui {
     fn build_ui(app: &Application, builder: &Builder, operation: &Sender<Operation>) {
         resources_register_include!("resources.gresource").unwrap();
 
-        //let builder = Builder::new();
         builder
             .add_from_resource("/com/github/tbuen/audio-gtk/ui/window_main.ui")
             .unwrap();
@@ -109,49 +108,6 @@ impl Gui {
             }
         ));*/
 
-        //let listbox: ListBox = builder.object("listbox_files").unwrap();
-        //let model = ListStore::new(FileObject::static_type());
-        /*let model = ListStore::new();
-        listbox.bind_model(
-            Some(&model),
-            clone!(
-                #[strong]
-                builder,
-                #[strong]
-                model,
-                #[strong]
-                backend,
-                move |obj| {
-                    let row = ActionRow::builder().activatable(true).build();
-                    row.connect_activated(clone!(
-                        #[strong]
-                        obj,
-                        #[strong]
-                        builder,
-                        #[strong]
-                        model,
-                        #[strong]
-                        backend,
-                        move |_| {
-                            if obj.property::<bool>("dir") {
-                                println!("Activated directory: {}", obj.property::<String>("name"));
-                                backend.fileview_change(ChangeDirection::ToChild(
-                                    &obj.property::<String>("name"),
-                                ));
-                                refresh_list(&builder, &model, &backend);
-                            } else {
-                                println!("Activated file: {}", obj.property::<String>("name"));
-                            }
-                        }
-                    ));
-                    obj.bind_property("name", &row, "title")
-                        .flags(BindingFlags::SYNC_CREATE)
-                        .build();
-                    row.into()
-                }
-            ),
-        );*/
-
         /*builder
         .object::<Button>("button_stats")
         .unwrap()
@@ -162,28 +118,6 @@ impl Gui {
                 builder.object::<Window>("window_stats").unwrap().present();
             }
         ));*/
-
-        builder
-            .object::<Button>("button_up")
-            .unwrap()
-            .connect_clicked(glib::clone!(
-                #[strong]
-                operation,
-                move |_| {
-                    operation.send(Operation::FileGoUp).unwrap();
-                }
-            ));
-
-        builder
-            .object::<Button>("button_sync_files")
-            .unwrap()
-            .connect_clicked(glib::clone!(
-                #[strong]
-                operation,
-                move |_| {
-                    operation.send(Operation::SyncFiles).unwrap();
-                }
-            ));
 
         let scroll_controller = EventControllerScroll::new(EventControllerScrollFlags::VERTICAL);
         scroll_controller.connect_scroll(glib::clone!(
@@ -204,33 +138,49 @@ impl Gui {
             .unwrap()
             .add_controller(scroll_controller);
 
-        /*builder
-        .object::<Button>("button_up")
-        .unwrap()
-        .connect_clicked(clone!(
-            #[strong]
-            builder,
-            //#[strong]
-            //model,
-            #[strong]
-            backend,
-            move |_| {
-                backend.fileview_change(ChangeDirection::ToParent);
-                //refresh_list(&builder, &model, &backend);
-                refresh_list(&builder, &backend);
-            }
-        ));*/
+        builder
+            .object::<Button>("button_sync_files")
+            .unwrap()
+            .connect_clicked(glib::clone!(
+                #[strong]
+                operation,
+                move |_| {
+                    operation.send(Operation::SyncFiles).unwrap();
+                }
+            ));
 
-        /*idle_add(clone!(
-            #[strong]
-            builder,
-            move || {
-                /*let rec = receiver.lock().unwrap().unwrap();
-                }*/
+        builder
+            .object::<Button>("button_sync_tags")
+            .unwrap()
+            .connect_clicked(glib::clone!(
+                #[strong]
+                operation,
+                move |_| {
+                    operation.send(Operation::SyncTags).unwrap();
+                }
+            ));
 
-                ControlFlow::Continue
-            }
-        ));*/
+        builder
+            .object::<Button>("button_files_up")
+            .unwrap()
+            .connect_clicked(glib::clone!(
+                #[strong]
+                operation,
+                move |_| {
+                    operation.send(Operation::FileGoUp).unwrap();
+                }
+            ));
+
+        builder
+            .object::<Button>("button_tags_up")
+            .unwrap()
+            .connect_clicked(glib::clone!(
+                #[strong]
+                operation,
+                move |_| {
+                    operation.send(Operation::TagGoUp).unwrap();
+                }
+            ));
     }
 
     #[allow(clippy::too_many_lines)]
@@ -258,62 +208,13 @@ impl Gui {
                     builder
                         .object::<Button>("button_stats")
                         .unwrap()
-                        //.set_icon_name("network-transmit-receive-symbolic");
                         .set_icon_name("network-wireless-symbolic");
-                    builder
-                        .object::<Button>("button_sync_files")
-                        .unwrap()
-                        .set_sensitive(true);
                 }
-                /*Event::InfoAbout(_ver) => {
-                    println!("received version *******");
-                }
-                Event::FileSync(s) => match s {
-                    FileSync::Started => {
-                        builder
-                            .object::<Button>("button_reload")
-                            .unwrap()
-                            .set_sensitive(false);
-                        builder
-                            .object::<ProgressBar>("progressbar")
-                            .unwrap()
-                            .pulse();
-                        refresh_list(&builder, &model, &backend);
-                    }
-                    /*FileSync::Step(None) => {
-                        builder
-                            .object::<ProgressBar>("progressbar")
-                            .unwrap()
-                            .pulse();
-                    }
-                    FileSync::Step(Some((synced, total))) => {
-                        builder
-                            .object::<ProgressBar>("progressbar")
-                            .unwrap()
-                            .set_fraction(synced as f64 / total as f64);
-                    }*/
-                    FileSync::Completed | FileSync::Aborted => {
-                        builder
-                            .object::<Button>("button_reload")
-                            .unwrap()
-                            .set_sensitive(true);
-                        builder
-                            .object::<ProgressBar>("progressbar")
-                            .unwrap()
-                            .set_fraction(0.0);
-                        refresh_list(&builder, &model, &backend);
-                    }
-                },*/
                 Update::Disconnected => {
                     builder
                         .object::<Button>("button_stats")
                         .unwrap()
-                        //.set_icon_name("network-error-symbolic");
                         .set_icon_name("network-wireless-offline-symbolic");
-                    builder
-                        .object::<Button>("button_sync_files")
-                        .unwrap()
-                        .set_sensitive(false);
                 }
                 Update::Volume(vol) => {
                     if let Some(v) = vol {
@@ -331,6 +232,18 @@ impl Gui {
                             .unwrap()
                             .set_sensitive(false);
                     }
+                }
+                Update::FileSync(val) => {
+                    builder
+                        .object::<Button>("button_sync_files")
+                        .unwrap()
+                        .set_sensitive(val);
+                }
+                Update::TagSync(val) => {
+                    builder
+                        .object::<Button>("button_sync_tags")
+                        .unwrap()
+                        .set_sensitive(val);
                 }
                 Update::Progress(p) => match p {
                     Progress::None => {
@@ -361,7 +274,11 @@ impl Gui {
                         listbox.remove(&child);
                     }
                     for e in list {
-                        let row = ActionRow::builder().title(e).activatable(true).build();
+                        let row = ActionRow::builder()
+                            .title(e)
+                            .use_markup(false)
+                            .activatable(true)
+                            .build();
                         row.connect_activated(glib::clone!(
                             #[strong]
                             operation,
@@ -374,12 +291,44 @@ impl Gui {
                         listbox.append(&row);
                     }
                     if let Some(h) = &header {
-                        builder.object::<Label>("label_dir").unwrap().set_text(h);
+                        builder.object::<Label>("label_files").unwrap().set_text(h);
                     } else {
-                        builder.object::<Label>("label_dir").unwrap().set_text("");
+                        builder.object::<Label>("label_files").unwrap().set_text("");
                     }
                     builder
-                        .object::<Button>("button_up")
+                        .object::<Button>("button_files_up")
+                        .unwrap()
+                        .set_sensitive(header.is_some());
+                }
+                Update::TagList { header, list } => {
+                    let listbox = builder.object::<ListBox>("listbox_tags").unwrap();
+                    while let Some(child) = listbox.first_child() {
+                        listbox.remove(&child);
+                    }
+                    for e in list {
+                        let row = ActionRow::builder()
+                            .title(e)
+                            .use_markup(false)
+                            .activatable(true)
+                            .build();
+                        row.connect_activated(glib::clone!(
+                            #[strong]
+                            operation,
+                            move |a| {
+                                if let Ok(idx) = usize::try_from(a.index()) {
+                                    operation.send(Operation::TagActivated(idx)).unwrap();
+                                }
+                            }
+                        ));
+                        listbox.append(&row);
+                    }
+                    if let Some(h) = &header {
+                        builder.object::<Label>("label_tags").unwrap().set_text(h);
+                    } else {
+                        builder.object::<Label>("label_tags").unwrap().set_text("");
+                    }
+                    builder
+                        .object::<Button>("button_tags_up")
                         .unwrap()
                         .set_sensitive(header.is_some());
                 }
@@ -387,7 +336,12 @@ impl Gui {
                     builder
                         .object::<ToastOverlay>("toast_overlay")
                         .unwrap()
-                        .add_toast(Toast::builder().title(e.to_string()).build());
+                        .add_toast(
+                            Toast::builder()
+                                .title(e.to_string())
+                                .use_markup(false)
+                                .build(),
+                        );
                 }
                 Update::Quit => ret = ControlFlow::Break,
             }
@@ -395,49 +349,3 @@ impl Gui {
         ret
     }
 }
-
-/*
-//mod file_object;
-
-use std::cell::RefCell;
-use std::rc::Rc;
-use std::sync::mpsc::Receiver;
-use std::sync::{Arc, Mutex};
-use std::thread;
-
-use adw::prelude::*;
-use adw::{AboutWindow, ActionRow, Application, ApplicationWindow, Toast, ToastOverlay, Window};
-use backend::{Backend, ChangeDirection, Event, FileSync};
-//use file_object::FileObject;
-use gio::{ListStore, resources_register_include};
-use glib::{BindingFlags, ControlFlow, MainContext, clone, idle_add};
-use gtk::{Builder, Button, Label, ListBox, ProgressBar};
-
-// TODO log
-
-// TODO direkt den clone vom Receiver als Parameter, oder noch besser, den Receiver erst in der Funktion vom Backend holen
-
-fn refresh_list(builder: &Builder, /*model: &ListStore,*/ backend: &Backend) {
-    let current_dir = backend
-        .fileview_current()
-        .last()
-        .cloned()
-        .unwrap_or_default();
-    builder
-        .object::<Label>("label_dir")
-        .unwrap()
-        .set_label(&current_dir);
-    builder
-        .object::<Button>("button_up")
-        .unwrap()
-        .set_sensitive(!&current_dir.is_empty());
-
-    let dir_content = backend.fileview_content();
-    println!("Display now the following file list: {:?}", dir_content);
-    //model.remove_all();
-    //model.append(&FileObject::new(entry));
-    //for entry in dir_content {
-    //    model.append(&FileObject::new(entry));
-    //}
-}
-*/

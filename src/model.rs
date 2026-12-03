@@ -3,7 +3,9 @@ use std::sync::{Arc, Mutex};
 use std::thread::{Builder, JoinHandle};
 use std::time::Duration;
 
-use backend::{Backend, ChangeDirection, Event, FileSync, FileViewContent, TagSync};
+use backend::{
+    Backend, ChangeDirection, Event, FileSync, FileViewContent, TagSync, TagViewContent,
+};
 use log::{debug, info, warn};
 
 use crate::operation::Operation;
@@ -41,6 +43,7 @@ impl Model {
         debug!("exit model thread");
     }
 
+    #[allow(clippy::too_many_lines)]
     fn run(data: Arc<Mutex<Data>>, operation: Receiver<Operation>, update: Sender<Update>) {
         let backend = Backend::new(None);
         let receiver = backend.receiver().unwrap();
@@ -53,6 +56,7 @@ impl Model {
                     Operation::VolumeUp => backend.set_volume(5, 1),
                     Operation::VolumeDown => backend.set_volume(5, -1),
                     Operation::SyncFiles => backend.sync_files(),
+                    Operation::SyncTags => backend.sync_tags(),
                     Operation::FileGoUp => {
                         if backend.fileview_change(ChangeDirection::ToParent).is_ok() {
                             Self::update_filelist(&backend, &update);
@@ -73,15 +77,42 @@ impl Model {
                             }
                         }
                     }
+                    Operation::TagGoUp => {
+                        if backend.tagview_change(ChangeDirection::ToParent).is_ok() {
+                            Self::update_taglist(&backend, &update);
+                        }
+                    }
+                    Operation::TagActivated(idx) => {
+                        let content = backend.tagview_content();
+                        match content {
+                            TagViewContent::Genres(list)
+                            | TagViewContent::Artists(list)
+                            | TagViewContent::Albums(list) => {
+                                if let Some(e) = list.get(idx)
+                                    && backend.tagview_change(ChangeDirection::ToChild(e)).is_ok()
+                                {
+                                    Self::update_taglist(&backend, &update);
+                                }
+                            }
+                            TagViewContent::Tracks(..) => {
+                                todo!()
+                            }
+                        }
+                    }
                 }
             }
 
             if let Ok(evt) = receiver.recv_timeout(Duration::from_millis(10)) {
                 match evt {
-                    Event::Connected => update.send(Update::Connected).unwrap(),
+                    Event::Connected => {
+                        update.send(Update::Connected).unwrap();
+                        update.send(Update::FileSync(true)).unwrap();
+                    }
                     Event::Disconnected => {
                         update.send(Update::Volume(None)).unwrap();
                         update.send(Update::Progress(Progress::None)).unwrap();
+                        update.send(Update::FileSync(false)).unwrap();
+                        update.send(Update::TagSync(false)).unwrap();
                         update.send(Update::Disconnected).unwrap();
                     }
                     Event::Volume(vol) => {
@@ -91,13 +122,19 @@ impl Model {
                     Event::FileSync(f) => match f {
                         FileSync::Started => {
                             update.send(Update::Progress(Progress::Pulse)).unwrap();
+                            update.send(Update::FileSync(false)).unwrap();
+                            update.send(Update::TagSync(false)).unwrap();
                         }
                         FileSync::Completed => {
                             update.send(Update::Progress(Progress::None)).unwrap();
+                            update.send(Update::FileSync(true)).unwrap();
+                            update.send(Update::TagSync(true)).unwrap();
                             Self::update_filelist(&backend, &update);
                         }
                         FileSync::Aborted => {
                             update.send(Update::Progress(Progress::None)).unwrap();
+                            update.send(Update::FileSync(true)).unwrap();
+                            update.send(Update::TagSync(true)).unwrap();
                         }
                     },
                     Event::TagSync(t) => match t {
@@ -105,6 +142,8 @@ impl Model {
                             update
                                 .send(Update::Progress(Progress::Fraction(0.0)))
                                 .unwrap();
+                            update.send(Update::FileSync(false)).unwrap();
+                            update.send(Update::TagSync(false)).unwrap();
                         }
                         TagSync::Step(n, t) => {
                             update
@@ -113,8 +152,16 @@ impl Model {
                                 )))
                                 .unwrap();
                         }
-                        TagSync::Completed | TagSync::Aborted => {
+                        TagSync::Completed => {
                             update.send(Update::Progress(Progress::None)).unwrap();
+                            update.send(Update::FileSync(true)).unwrap();
+                            update.send(Update::TagSync(true)).unwrap();
+                            Self::update_taglist(&backend, &update);
+                        }
+                        TagSync::Aborted => {
+                            update.send(Update::Progress(Progress::None)).unwrap();
+                            update.send(Update::FileSync(true)).unwrap();
+                            update.send(Update::TagSync(true)).unwrap();
                         }
                     },
                     Event::Error(e) => update.send(Update::Error(e)).unwrap(),
@@ -140,6 +187,27 @@ impl Model {
             FileViewContent::Files { tracks, .. } => {
                 let list = tracks.iter().map(ToString::to_string).collect();
                 update.send(Update::FileList { header, list }).unwrap();
+            }
+        }
+    }
+
+    fn update_taglist(backend: &Backend, update: &Sender<Update>) {
+        let mut current = backend.tagview_current();
+        let header = if current.is_empty() {
+            None
+        } else {
+            Some(current.pop().unwrap())
+        };
+        let content = backend.tagview_content();
+        match content {
+            TagViewContent::Genres(list)
+            | TagViewContent::Artists(list)
+            | TagViewContent::Albums(list) => {
+                update.send(Update::TagList { header, list }).unwrap();
+            }
+            TagViewContent::Tracks(tracks) => {
+                let list = tracks.iter().map(ToString::to_string).collect();
+                update.send(Update::TagList { header, list }).unwrap();
             }
         }
     }
