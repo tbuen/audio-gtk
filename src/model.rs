@@ -1,15 +1,25 @@
+use std::path::PathBuf;
 use std::sync::mpsc::{Receiver, Sender};
 use std::sync::{Arc, Mutex};
 use std::thread::{Builder, JoinHandle};
 use std::time::Duration;
 
 use backend::{
-    Backend, ChangeDirection, Event, FileSync, FileViewContent, TagSync, TagViewContent,
+    AudioState, Backend, ChangeDirection, Event, FileSync, FileViewContent, TagSync, TagViewContent,
 };
 use log::{debug, info, warn};
 
 use crate::operation::Operation;
 use crate::update::{Progress, Update};
+
+#[cfg(not(debug_assertions))]
+use directories::ProjectDirs;
+
+#[cfg(debug_assertions)]
+use std::str::FromStr;
+
+#[cfg(debug_assertions)]
+use directories as _;
 
 pub struct Model {
     handle: Option<JoinHandle<()>>,
@@ -45,8 +55,12 @@ impl Model {
 
     #[allow(clippy::too_many_lines)]
     fn run(data: Arc<Mutex<Data>>, operation: Receiver<Operation>, update: Sender<Update>) {
-        let backend = Backend::new(None);
+        let cache_dir = Self::cache_dir();
+        let backend = Backend::new(cache_dir.as_deref());
         let receiver = backend.receiver().unwrap();
+
+        Self::update_filelist(&backend, &update);
+        Self::update_taglist(&backend, &update);
 
         loop {
             if let Ok(op) = operation.recv_timeout(Duration::from_millis(10)) {
@@ -72,8 +86,10 @@ impl Model {
                                     Self::update_filelist(&backend, &update);
                                 }
                             }
-                            FileViewContent::Files { .. } => {
-                                todo!()
+                            FileViewContent::Files { tracks, .. } => {
+                                if let Some(t) = tracks.get(idx) {
+                                    backend.play_track(t.file.clone());
+                                }
                             }
                         }
                     }
@@ -94,11 +110,15 @@ impl Model {
                                     Self::update_taglist(&backend, &update);
                                 }
                             }
-                            TagViewContent::Tracks(..) => {
-                                todo!()
+                            TagViewContent::Tracks(tracks) => {
+                                if let Some(t) = tracks.get(idx) {
+                                    backend.play_track(t.file.clone());
+                                }
                             }
                         }
                     }
+                    Operation::Stop => backend.stop(),
+                    Operation::Play | Operation::Pause => backend.pause(),
                 }
             }
 
@@ -107,6 +127,9 @@ impl Model {
                     Event::Connected => {
                         update.send(Update::Connected).unwrap();
                         update.send(Update::FileSync(true)).unwrap();
+                        update
+                            .send(Update::TagSync(backend.fileview_synced()))
+                            .unwrap();
                     }
                     Event::Disconnected => {
                         update.send(Update::Volume(None)).unwrap();
@@ -128,13 +151,17 @@ impl Model {
                         FileSync::Completed => {
                             update.send(Update::Progress(Progress::None)).unwrap();
                             update.send(Update::FileSync(true)).unwrap();
-                            update.send(Update::TagSync(true)).unwrap();
+                            update
+                                .send(Update::TagSync(backend.fileview_synced()))
+                                .unwrap();
                             Self::update_filelist(&backend, &update);
                         }
                         FileSync::Aborted => {
                             update.send(Update::Progress(Progress::None)).unwrap();
                             update.send(Update::FileSync(true)).unwrap();
-                            update.send(Update::TagSync(true)).unwrap();
+                            update
+                                .send(Update::TagSync(backend.fileview_synced()))
+                                .unwrap();
                         }
                     },
                     Event::TagSync(t) => match t {
@@ -164,6 +191,15 @@ impl Model {
                             update.send(Update::TagSync(true)).unwrap();
                         }
                     },
+                    Event::AudioState(state) => {
+                        let tag = match &state {
+                            AudioState::Stop => None,
+                            AudioState::Pause { file, .. } | AudioState::Play { file, .. } => {
+                                backend.tag(file)
+                            }
+                        };
+                        update.send(Update::NowPlaying { state, tag }).unwrap();
+                    }
                     Event::Error(e) => update.send(Update::Error(e)).unwrap(),
                     _ => info!("received {evt:?}"),
                 }
@@ -210,6 +246,21 @@ impl Model {
                 update.send(Update::TagList { header, list }).unwrap();
             }
         }
+    }
+
+    #[cfg(not(debug_assertions))]
+    fn cache_dir() -> Option<PathBuf> {
+        if let Some(proj_dirs) = ProjectDirs::from("", "", env!("CARGO_PKG_NAME")) {
+            Some(proj_dirs.cache_dir().to_path_buf())
+        } else {
+            None
+        }
+    }
+
+    #[cfg(debug_assertions)]
+    #[allow(clippy::unnecessary_wraps)]
+    fn cache_dir() -> Option<PathBuf> {
+        Some(PathBuf::from_str("cache").unwrap())
     }
 }
 

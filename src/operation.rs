@@ -9,4 +9,7 @@ pub enum Operation {
     TagActivated(usize),
     SyncFiles,
     SyncTags,
+    Stop,
+    Pause,
+    Play,
 }

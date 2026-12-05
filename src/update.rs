@@ -1,4 +1,4 @@
-use backend::Error;
+use backend::{AudioState, Error, Tag};
 
 pub enum Update {
     Connected,
@@ -14,6 +14,10 @@ pub enum Update {
     TagList {
         header: Option<String>,
         list: Vec<String>,
+    },
+    NowPlaying {
+        state: AudioState,
+        tag: Option<Tag>,
     },
     Error(Error),
     Quit,

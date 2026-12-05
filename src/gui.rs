@@ -9,6 +9,7 @@ use adw::gtk::{
 };
 use adw::prelude::*;
 use adw::{ActionRow, Application, ApplicationWindow, ButtonContent, Toast, ToastOverlay};
+use backend::AudioState;
 use log::debug;
 
 use crate::operation::Operation;
@@ -181,6 +182,39 @@ impl Gui {
                     operation.send(Operation::TagGoUp).unwrap();
                 }
             ));
+
+        builder
+            .object::<Button>("button_stop")
+            .unwrap()
+            .connect_clicked(glib::clone!(
+                #[strong]
+                operation,
+                move |_| {
+                    operation.send(Operation::Stop).unwrap();
+                }
+            ));
+
+        builder
+            .object::<Button>("button_pause")
+            .unwrap()
+            .connect_clicked(glib::clone!(
+                #[strong]
+                operation,
+                move |_| {
+                    operation.send(Operation::Pause).unwrap();
+                }
+            ));
+
+        builder
+            .object::<Button>("button_play")
+            .unwrap()
+            .connect_clicked(glib::clone!(
+                #[strong]
+                operation,
+                move |_| {
+                    operation.send(Operation::Play).unwrap();
+                }
+            ));
     }
 
     #[allow(clippy::too_many_lines)]
@@ -197,7 +231,7 @@ impl Gui {
         {
             context.pulse.replace(Instant::now());
             builder
-                .object::<ProgressBar>("progressbar")
+                .object::<ProgressBar>("progressbar_sync")
                 .unwrap()
                 .pulse();
         }
@@ -249,21 +283,21 @@ impl Gui {
                     Progress::None => {
                         context.pulse.take();
                         builder
-                            .object::<ProgressBar>("progressbar")
+                            .object::<ProgressBar>("progressbar_sync")
                             .unwrap()
                             .set_fraction(0.0);
                     }
                     Progress::Pulse => {
                         context.pulse.replace(Instant::now());
                         builder
-                            .object::<ProgressBar>("progressbar")
+                            .object::<ProgressBar>("progressbar_sync")
                             .unwrap()
                             .pulse();
                     }
                     Progress::Fraction(f) => {
                         context.pulse.take();
                         builder
-                            .object::<ProgressBar>("progressbar")
+                            .object::<ProgressBar>("progressbar_sync")
                             .unwrap()
                             .set_fraction(f);
                     }
@@ -331,6 +365,109 @@ impl Gui {
                         .object::<Button>("button_tags_up")
                         .unwrap()
                         .set_sensitive(header.is_some());
+                }
+                Update::NowPlaying { state, tag } => {
+                    match &state {
+                        AudioState::Play { file, pos } | AudioState::Pause { file, pos } => {
+                            builder
+                                .object::<Label>("label_pos")
+                                .unwrap()
+                                .set_text(&format!("{}:{:02}", pos / 60, pos % 60));
+                            builder
+                                .object::<ProgressBar>("progressbar_playing")
+                                .unwrap()
+                                .set_visible(true);
+                            if let Some(t) = tag {
+                                let rem = t.duration.saturating_sub(*pos);
+                                builder
+                                    .object::<Label>("label_rem")
+                                    .unwrap()
+                                    .set_text(&format!("-{}:{:02}", rem / 60, rem % 60));
+                                builder
+                                    .object::<Label>("label_playing")
+                                    .unwrap()
+                                    .set_markup(&format!(
+                                        "<b>{}</b>\n{} - {}",
+                                        t.title, t.artist, t.album
+                                    ));
+                                let ratio = if t.duration == 0 {
+                                    0.0
+                                } else {
+                                    f64::from(*pos) / f64::from(t.duration)
+                                };
+                                builder
+                                    .object::<ProgressBar>("progressbar_playing")
+                                    .unwrap()
+                                    .set_fraction(ratio);
+                            } else {
+                                builder.object::<Label>("label_rem").unwrap().set_text("");
+                                builder
+                                    .object::<Label>("label_playing")
+                                    .unwrap()
+                                    .set_text(file);
+                                builder
+                                    .object::<ProgressBar>("progressbar_playing")
+                                    .unwrap()
+                                    .set_fraction(0.0);
+                            }
+                        }
+                        AudioState::Stop => {
+                            builder.object::<Label>("label_pos").unwrap().set_text("");
+                            builder.object::<Label>("label_rem").unwrap().set_text("");
+                            builder
+                                .object::<Label>("label_playing")
+                                .unwrap()
+                                .set_text("");
+                            builder
+                                .object::<ProgressBar>("progressbar_playing")
+                                .unwrap()
+                                .set_visible(false);
+                        }
+                    }
+                    match &state {
+                        AudioState::Play { .. } => {
+                            builder
+                                .object::<Button>("button_stop")
+                                .unwrap()
+                                .set_visible(true);
+                            builder
+                                .object::<Button>("button_pause")
+                                .unwrap()
+                                .set_visible(true);
+                            builder
+                                .object::<Button>("button_play")
+                                .unwrap()
+                                .set_visible(false);
+                        }
+                        AudioState::Pause { .. } => {
+                            builder
+                                .object::<Button>("button_stop")
+                                .unwrap()
+                                .set_visible(true);
+                            builder
+                                .object::<Button>("button_pause")
+                                .unwrap()
+                                .set_visible(false);
+                            builder
+                                .object::<Button>("button_play")
+                                .unwrap()
+                                .set_visible(true);
+                        }
+                        AudioState::Stop => {
+                            builder
+                                .object::<Button>("button_stop")
+                                .unwrap()
+                                .set_visible(false);
+                            builder
+                                .object::<Button>("button_pause")
+                                .unwrap()
+                                .set_visible(false);
+                            builder
+                                .object::<Button>("button_play")
+                                .unwrap()
+                                .set_visible(false);
+                        }
+                    }
                 }
                 Update::Error(e) => {
                     builder

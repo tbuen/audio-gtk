@@ -37,7 +37,7 @@
                     </object>
                 </child>
                 <child>
-                    <object class="GtkProgressBar" id="progressbar">
+                    <object class="GtkProgressBar" id="progressbar_sync">
                         <property name="pulse-step">0.8</property>
                         <style>
                             <class name="osd"/>
@@ -53,6 +53,7 @@
                         <child>
                             <object class="GtkBox">
                                 <property name="orientation">vertical</property>
+                                <property name="width-request">400</property>
                                 <property name="spacing">12</property>
                                 <child>
                                     <object class="AdwInlineViewSwitcher" id="switcher">
@@ -70,7 +71,6 @@
                                                     <object class="GtkBox">
                                                         <property name="orientation">vertical</property>
                                                         <property name="spacing">12</property>
-                                                        <property name="width-request">400</property>
                                                         <property name="margin-end">12</property>
                                                         <child>
                                                             <object class="GtkBox">
@@ -97,13 +97,13 @@
                                                                 </child>
                                                                 <child>
                                                                     <object class="GtkButton" id="button_sync_files">
-                                                                        <property name="icon-name">network-transmit-receive-symbolic</property>
+                                                                        <property name="icon-name">xsi-inode-directory-symbolic</property>
                                                                         <property name="sensitive">false</property>
                                                                     </object>
                                                                 </child>
                                                                 <child>
                                                                     <object class="GtkButton" id="button_sync_tags">
-                                                                        <property name="icon-name">network-transmit-receive-symbolic</property>
+                                                                        <property name="icon-name">xsi-tag-symbolic</property>
                                                                         <property name="sensitive">false</property>
                                                                     </object>
                                                                 </child>
@@ -121,9 +121,6 @@
                                                                                 <property name="valign">start</property>
                                                                                 <property name="selection-mode">none</property>
                                                                                 <style>
-                                                                                    <!--<class name="navigation-sidebar"/>-->
-                                                                                    <!--<class name="boxed-list"/>-->
-                                                                                    <!--<class name="frame"/>-->
                                                                                     <class name="separators"/>
                                                                                 </style>
                                                                             </object>
@@ -183,9 +180,6 @@
                                                                                 <property name="valign">start</property>
                                                                                 <property name="selection-mode">none</property>
                                                                                 <style>
-                                                                                    <!--<class name="navigation-sidebar"/>-->
-                                                                                    <!--<class name="boxed-list"/>-->
-                                                                                    <!--<class name="frame"/>-->
                                                                                     <class name="separators"/>
                                                                                 </style>
                                                                             </object>
@@ -203,8 +197,83 @@
                             </object>
                         </child>
                         <child>
-                            <object class="GtkLabel">
-                                <property name="margin-start">12</property>
+                            <object class="GtkBox">
+                                <property name="orientation">vertical</property>
+                                <property name="margin-top">24</property>
+                                <property name="margin-bottom">24</property>
+                                <property name="margin-start">24</property>
+                                <property name="margin-end">12</property>
+                                <property name="hexpand">true</property>
+                                <property name="spacing">12</property>
+                                <child>
+                                    <object class="GtkLabel">
+                                        <property name="vexpand">true</property>
+                                    </object>
+                                </child>
+                                <child>
+                                    <object class="GtkLabel" id="label_playing">
+                                        <property name="justify">center</property>
+                                    </object>
+                                </child>
+                                <child>
+                                    <object class="GtkBox">
+                                        <property name="orientation">horizontal</property>
+                                        <property name="margin-top">24</property>
+                                        <property name="margin-bottom">24</property>
+                                        <property name="halign">center</property>
+                                        <property name="spacing">12</property>
+                                        <child>
+                                            <object class="GtkButton" id="button_stop">
+                                                <property name="icon-name">media-playback-stop-symbolic</property>
+                                                <property name="visible">false</property>
+                                                <style>
+                                                    <class name="flat"/>
+                                                </style>
+                                            </object>
+                                        </child>
+                                        <child>
+                                            <object class="GtkButton" id="button_pause">
+                                                <property name="icon-name">media-playback-pause-symbolic</property>
+                                                <property name="visible">false</property>
+                                                <style>
+                                                    <class name="flat"/>
+                                                </style>
+                                            </object>
+                                        </child>
+                                        <child>
+                                            <object class="GtkButton" id="button_play">
+                                                <property name="icon-name">media-playback-start-symbolic</property>
+                                                <property name="visible">false</property>
+                                                <style>
+                                                    <class name="flat"/>
+                                                </style>
+                                            </object>
+                                        </child>
+                                    </object>
+                                </child>
+                                <child>
+                                    <object class="GtkProgressBar" id="progressbar_playing">
+                                        <property name="hexpand">true</property>
+                                        <property name="visible">false</property>
+                                    </object>
+                                </child>
+                                <child>
+                                    <object class="GtkBox">
+                                        <property name="orientation">horizontal</property>
+                                        <property name="hexpand">true</property>
+                                        <child>
+                                            <object class="GtkLabel" id="label_pos"/>
+                                        </child>
+                                        <child>
+                                            <object class="GtkLabel">
+                                                <property name="hexpand">true</property>
+                                            </object>
+                                        </child>
+                                        <child>
+                                            <object class="GtkLabel" id="label_rem"/>
+                                        </child>
+                                    </object>
+                                </child>
                             </object>
                         </child>
                     </object>
